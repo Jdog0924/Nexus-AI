@@ -1,3 +1,4 @@
+import "./styles.css";
 type ToolId = "web_research" | "file_analysis" | "calculator";
 type ToolDefinition = { id: ToolId; name: string; description: string; risk: "read-only" | "local-only" };
 type AgentDefinition = {
@@ -35,7 +36,8 @@ const root = document.querySelector<HTMLDivElement>("#app");
 if (!root) throw new Error("Nexus application root was not found.");
 
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `agent-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
+const HTML_ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? char);
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
     const raw = localStorage.getItem(key);
