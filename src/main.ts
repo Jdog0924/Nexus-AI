@@ -18,18 +18,19 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => HTML_E
 const readJson = (key: string): unknown => {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) as unknown : null;
+    if (!raw || raw.length > 1_000_000) return null;
+    return JSON.parse(raw) as unknown;
   } catch {
     return null;
   }
 };
 const storedAgents = readJson(AGENTS_KEY);
 const agents = Array.isArray(storedAgents)
-  ? storedAgents.map(normalizeAgent).filter((agent): agent is AgentDefinition => agent !== null)
+  ? storedAgents.slice(0, 100).map(normalizeAgent).filter((agent): agent is AgentDefinition => agent !== null)
   : [];
 const storedRuns = readJson(RUNS_KEY);
 const runs = Array.isArray(storedRuns)
-  ? storedRuns.map(normalizeRun).filter((run): run is RunRecord => run !== null)
+  ? storedRuns.slice(0, 30).map(normalizeRun).filter((run): run is RunRecord => run !== null)
   : [];
 const blankAgent = (): AgentDefinition => ({
   schemaVersion: 1, id: makeId(), name: "New agent", objective: "", instructions: "",
@@ -135,7 +136,7 @@ root.addEventListener("click", (event) => {
   if (action === "save") {
     current = readForm();
     if (!current.name || !current.objective) { notice = "Add an agent name and primary objective before saving."; render(); return; }
-    agents = [current, ...agents.filter((agent) => agent.id !== current.id)];
+    agents = [current, ...agents.filter((agent) => agent.id !== current.id)].slice(0, 100);
     activeId = current.id; if (persist()) notice = "Agent draft saved locally."; render();
   }
   if (action === "run") {
