@@ -42,12 +42,14 @@ let current = agents[0] ? { ...agents[0] } : blankAgent();
 let latestRun: RunRecord | null = runs[0] ?? null;
 let notice = "Your drafts stay in this browser. No provider or external tool is connected.";
 
-function persist() {
+function persist(): boolean {
   try {
     localStorage.setItem(AGENTS_KEY, JSON.stringify(agents));
     localStorage.setItem(RUNS_KEY, JSON.stringify(runs.slice(0, 30)));
+    return true;
   } catch {
     notice = "Browser storage is unavailable. Export your agent JSON to keep a copy.";
+    return false;
   }
 }
 function readForm(): AgentDefinition {
@@ -84,7 +86,7 @@ function render() {
       </aside>
       <main class="main">
         <header class="topbar"><div><span class="eyebrow">BUILD / CONFIGURE / TEST</span><h1>Agent builder</h1></div><div class="top-actions"><span class="mode-pill">◉ SIMULATION MODE</span><button class="button secondary" data-action="export">Export JSON</button><button class="button primary" data-action="save">Save agent</button></div></header>
-        <div class="notice"><span class="notice-label">NOTE</span><span>${escapeHtml(notice)}</span></div>
+        <div class="notice" role="status" aria-live="polite"><span class="notice-label">NOTE</span><span>${escapeHtml(notice)}</span></div>
         <div class="workspace-grid">
           <section class="editor-card">
             <div class="section-heading"><div><span class="eyebrow">01 / CONFIGURATION</span><h2>Define your agent</h2></div><span class="version">SCHEMA V1</span></div>
@@ -134,21 +136,21 @@ root.addEventListener("click", (event) => {
     current = readForm();
     if (!current.name || !current.objective) { notice = "Add an agent name and primary objective before saving."; render(); return; }
     agents = [current, ...agents.filter((agent) => agent.id !== current.id)];
-    activeId = current.id; persist(); notice = "Agent draft saved locally."; render();
+    activeId = current.id; if (persist()) notice = "Agent draft saved locally."; render();
   }
   if (action === "run") {
     current = readForm();
     const task = root!.querySelector<HTMLTextAreaElement>("#task-input")?.value.trim() ?? "";
     if (!task) { notice = "Enter a test task before running a simulation."; render(); return; }
     latestRun = simulate(current, task);
-    runs = [latestRun, ...runs].slice(0, 30); persist();
-    notice = "Simulation finished locally. No AI provider or external tool was called."; render();
+    runs = [latestRun, ...runs].slice(0, 30);
+    if (persist()) notice = "Simulation finished locally. No AI provider or external tool was called."; render();
   }
   if (action === "export") {
     current = readForm();
     const blob = new Blob([JSON.stringify(current, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = `nexus-agent-${current.id}.json`; anchor.click(); URL.revokeObjectURL(url);
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = `nexus-agent-${current.id}.json`; document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   if (action === "show-run") { latestRun = runs.find((run) => run.id === button.dataset.id) ?? latestRun; render(); }
 });
