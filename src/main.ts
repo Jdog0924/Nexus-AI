@@ -54,8 +54,10 @@ function readForm(): AgentDefinition {
   const form = root!.querySelector<HTMLFormElement>("#agent-form")!;
   const data = new FormData(form);
   const tools = TOOLS.filter((tool) => data.getAll("tools").includes(tool.id)).map((tool) => tool.id);
+  const rawId = String(data.get("id") || "");
+  const id = /^[a-zA-Z0-9_-]{1,100}$/.test(rawId) ? rawId : makeId();
   return {
-    schemaVersion: 1, id: String(data.get("id") || makeId()),
+    schemaVersion: 1, id,
     name: String(data.get("name") || "Untitled agent").trim().slice(0, 64),
     objective: String(data.get("objective") || "").trim().slice(0, 500),
     instructions: String(data.get("instructions") || "").trim().slice(0, 4000),
