@@ -25,11 +25,11 @@ const readJson = (key: string): unknown => {
   }
 };
 const storedAgents = readJson(AGENTS_KEY);
-const agents = Array.isArray(storedAgents)
+let agents: AgentDefinition[] = Array.isArray(storedAgents)
   ? storedAgents.slice(0, 100).map(normalizeAgent).filter((agent): agent is AgentDefinition => agent !== null)
   : [];
 const storedRuns = readJson(RUNS_KEY);
-const runs = Array.isArray(storedRuns)
+let runs: RunRecord[] = Array.isArray(storedRuns)
   ? storedRuns.slice(0, 30).map(normalizeRun).filter((run): run is RunRecord => run !== null)
   : [];
 const blankAgent = (): AgentDefinition => ({
