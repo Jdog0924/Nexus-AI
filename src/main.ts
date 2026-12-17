@@ -1,29 +1,6 @@
 import "./styles.css";
-type ToolId = "web_research" | "file_analysis" | "calculator";
+import { makeId, normalizeAgent, normalizeRun, type AgentDefinition, type RunRecord, type ToolId } from "./validation";
 type ToolDefinition = { id: ToolId; name: string; description: string; risk: "read-only" | "local-only" };
-type AgentDefinition = {
-  schemaVersion: 1;
-  id: string;
-  name: string;
-  objective: string;
-  instructions: string;
-  provider: "mock";
-  model: "safe-simulator";
-  tools: ToolId[];
-  requireApproval: boolean;
-  maxSteps: number;
-  updatedAt: string;
-};
-type RunRecord = {
-  id: string;
-  agentId: string;
-  agentName: string;
-  task: string;
-  createdAt: string;
-  status: "simulated";
-  steps: string[];
-  result: string;
-};
 
 const TOOLS: ToolDefinition[] = [
   { id: "web_research", name: "Web research", description: "Reserved for a future source-backed research adapter.", risk: "read-only" },
@@ -35,32 +12,43 @@ const RUNS_KEY = "nexus.runs.v1";
 const root = document.querySelector<HTMLDivElement>("#app");
 if (!root) throw new Error("Nexus application root was not found.");
 
-const makeId = () => globalThis.crypto?.randomUUID?.() ?? `agent-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
 const HTML_ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? char);
-const readJson = <T,>(key: string, fallback: T): T => {
+const readJson = (key: string): unknown => {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) as T : fallback;
+    return raw ? JSON.parse(raw) as unknown : null;
   } catch {
-    return fallback;
+    return null;
   }
 };
+const storedAgents = readJson(AGENTS_KEY);
+const agents = Array.isArray(storedAgents)
+  ? storedAgents.map(normalizeAgent).filter((agent): agent is AgentDefinition => agent !== null)
+  : [];
+const storedRuns = readJson(RUNS_KEY);
+const runs = Array.isArray(storedRuns)
+  ? storedRuns.map(normalizeRun).filter((run): run is RunRecord => run !== null)
+  : [];
 const blankAgent = (): AgentDefinition => ({
   schemaVersion: 1, id: makeId(), name: "New agent", objective: "", instructions: "",
   provider: "mock", model: "safe-simulator", tools: [], requireApproval: true, maxSteps: 5,
   updatedAt: new Date().toISOString(),
 });
-let agents = readJson<AgentDefinition[]>(AGENTS_KEY, []);
-let runs = readJson<RunRecord[]>(RUNS_KEY, []);
+
 let activeId = agents[0]?.id ?? "";
 let current = agents[0] ? { ...agents[0] } : blankAgent();
 let latestRun: RunRecord | null = runs[0] ?? null;
 let notice = "Your drafts stay in this browser. No provider or external tool is connected.";
 
 function persist() {
-  localStorage.setItem(AGENTS_KEY, JSON.stringify(agents));
-  localStorage.setItem(RUNS_KEY, JSON.stringify(runs.slice(0, 30)));
+  try {
+    localStorage.setItem(AGENTS_KEY, JSON.stringify(agents));
+    localStorage.setItem(RUNS_KEY, JSON.stringify(runs.slice(0, 30)));
+  } catch {
+    notice = "Browser storage is unavailable. Export your agent JSON to keep a copy.";
+  }
 }
 function readForm(): AgentDefinition {
   const form = root!.querySelector<HTMLFormElement>("#agent-form")!;
@@ -78,7 +66,7 @@ function readForm(): AgentDefinition {
   };
 }
 function render() {
-  const selected = agents.map((agent) => `<button class="agent-row ${agent.id === activeId ? "selected" : ""}" data-action="select" data-id="${escapeHtml(agent.id)}"><span class="agent-avatar">✳</span><span><strong>${escapeHtml(agent.name)}</strong><small>${escapeHtml(agent.objective || "No objective yet")}</small></span></button>`).join("");
+  const selected = agents.map((agent) => `<button class="agent-row ${agent.id === activeId ? "selected" : ""}" data-action="select" data-id="${escapeHtml(agent.id)}"><span class="agent-avatar">${escapeHtml(agent.name.slice(0, 1).toUpperCase() || "A")}</span><span><strong>${escapeHtml(agent.name)}</strong><small>${escapeHtml(agent.objective || "No objective yet")}</small></span></button>`).join("");
   const toolRows = TOOLS.map((tool) => `<label class="tool-option"><input type="checkbox" name="tools" value="${tool.id}" ${current.tools.includes(tool.id) ? "checked" : ""}><span><strong>${tool.name}</strong><small>${tool.description}</small></span><em>${tool.risk}</em></label>`).join("");
   const trace = latestRun ? latestRun.steps.map((step, index) => `<li><span class="step-number">${index + 1}</span><span>${escapeHtml(step)}</span><b>Complete</b></li>`).join("") : '<p class="empty">Run a task to see its trace here.</p>';
   root!.innerHTML = `
@@ -86,15 +74,15 @@ function render() {
       <aside class="sidebar">
         <a class="brand" href="#" aria-label="Nexus home"><span class="brand-mark">N</span><span>NEXUS<small>AGENT WORKSPACE</small></span></a>
         <div class="side-label">WORKSPACE</div>
-        <button class="nav-item active">◈ <span>Agent builder</span></button>
-        <button class="nav-item" disabled title="Coming in a future release">▤ <span>Run history</span><small>Later</small></button>
+        <button class="nav-item active"><span class="nav-index">01</span><span>Agent builder</span></button>
+        <button class="nav-item" disabled title="Coming in a future release"><span class="nav-index">02</span><span>Run history</span><small>Later</small></button>
         <div class="side-heading"><span>YOUR AGENTS</span><button data-action="new" class="icon-button" aria-label="Create agent">＋</button></div>
         <div class="agent-list">${selected || '<p class="empty">No saved agents yet.</p>'}</div>
         <div class="sidebar-bottom"><span class="status-dot"></span> Local workspace <small>v0.1 · Preview</small></div>
       </aside>
       <main class="main">
         <header class="topbar"><div><span class="eyebrow">BUILD / CONFIGURE / TEST</span><h1>Agent builder</h1></div><div class="top-actions"><span class="mode-pill">◉ SIMULATION MODE</span><button class="button secondary" data-action="export">Export JSON</button><button class="button primary" data-action="save">Save agent</button></div></header>
-        <div class="notice">ⓘ <span>${escapeHtml(notice)}</span></div>
+        <div class="notice"><span class="notice-label">NOTE</span><span>${escapeHtml(notice)}</span></div>
         <div class="workspace-grid">
           <section class="editor-card">
             <div class="section-heading"><div><span class="eyebrow">01 / CONFIGURATION</span><h2>Define your agent</h2></div><span class="version">SCHEMA V1</span></div>
@@ -104,17 +92,17 @@ function render() {
               <label class="field"><span>Primary objective</span><textarea name="objective" maxlength="500" rows="3" placeholder="What should this agent help accomplish?">${escapeHtml(current.objective)}</textarea><small>Describe the outcome, not just the steps.</small></label>
               <label class="field"><span>Instructions</span><textarea name="instructions" maxlength="4000" rows="6" placeholder="Define the agent's role, boundaries, and expected output.">${escapeHtml(current.instructions)}</textarea></label>
               <div class="section-heading compact"><div><span class="eyebrow">02 / MODEL</span><h2>Execution provider</h2></div><span class="tag">Adapter interface reserved</span></div>
-              <div class="provider-card"><span class="provider-icon">✳</span><span><strong>Safe simulator</strong><small>No API key required · No network requests · No real model calls</small></span><span class="connected">ACTIVE</span></div>
+              <div class="provider-card"><span class="provider-icon">AI</span><span><strong>Safe simulator</strong><small>No API key required · No network requests · No real model calls</small></span><span class="connected">ACTIVE</span></div>
               <div class="section-heading compact"><div><span class="eyebrow">03 / TOOLS</span><h2>Available capabilities</h2></div></div>
               <div class="tool-list">${toolRows}</div>
               <div class="section-heading compact"><div><span class="eyebrow">04 / GUARDRAILS</span><h2>Execution limits</h2></div></div>
-              <div class="guardrail-row"><label class="approval"><input type="checkbox" name="requireApproval" ${current.requireApproval ? "checked" : ""}><span><strong>Require approval before external actions</strong><small>Always enabled for real integrations in future releases.</small></span></label><label class="limit-field"><span>Step limit</span><input name="maxSteps" type="number" min="1" max="12" value="${current.maxSteps}"></label></div>
+              <div class="guardrail-row"><label class="approval"><input type="checkbox" name="requireApproval" ${current.requireApproval ? "checked" : ""}><span><strong>Require approval before external actions</strong><small>Always enabled for real integrations in future releases.</small></span></label><label class="limit-field"><span>Step limit</span><input name="maxSteps" type="number" min="1" max="12" value="${escapeHtml(String(current.maxSteps))}"></label></div>
             </form>
           </section>
           <section class="right-column">
-            <div class="run-card"><div class="section-heading"><div><span class="eyebrow">05 / TEST DRIVE</span><h2>Try your agent</h2></div><span class="tag amber">Mock run only</span></div><label class="field"><span>Test task</span><textarea id="task-input" rows="4" placeholder="Give your agent a task to simulate..."></textarea></label><button class="button primary run-button" data-action="run">▶ Run simulation</button><p class="microcopy">This creates a local demonstration trace. It does not call an AI model, browse the web, read files, or execute tools.</p></div>
+            <div class="run-card"><div class="section-heading"><div><span class="eyebrow">05 / TEST DRIVE</span><h2>Try your agent</h2></div><span class="tag amber">Mock run only</span></div><label class="field"><span>Test task</span><textarea id="task-input" rows="4" placeholder="Give your agent a task to simulate..."></textarea></label><button class="button primary run-button" data-action="run">Run simulation</button><p class="microcopy">This creates a local demonstration trace. It does not call an AI model, browse the web, read files, or execute tools.</p></div>
             <div class="trace-card"><div class="section-heading"><div><span class="eyebrow">LIVE TRACE</span><h2>Execution log</h2></div><span class="tag">${latestRun ? "SIMULATED" : "IDLE"}</span></div><ol class="trace-list">${trace}</ol>${latestRun ? `<div class="result-box"><span class="eyebrow">SIMULATED OUTPUT</span><p>${escapeHtml(latestRun.result)}</p><small>${new Date(latestRun.createdAt).toLocaleString()}</small></div>` : ""}</div>
-            <div class="history-card"><div class="section-heading"><h2>Recent runs</h2><span class="tag">${runs.length}</span></div>${runs.slice(0,4).map((run) => `<button class="history-row" data-action="show-run" data-id="${escapeHtml(run.id)}"><span class="history-icon">↗</span><span><strong>${escapeHtml(run.agentName)}</strong><small>${escapeHtml(run.task)}</small></span><em>MOCK</em></button>`).join("") || '<p class="empty">No runs yet.</p>'}</div>
+            <div class="history-card"><div class="section-heading"><h2>Recent runs</h2><span class="tag">${runs.length}</span></div>${runs.slice(0,4).map((run) => `<button class="history-row" data-action="show-run" data-id="${escapeHtml(run.id)}"><span class="history-icon">R</span><span><strong>${escapeHtml(run.agentName)}</strong><small>${escapeHtml(run.task)}</small></span><em>MOCK</em></button>`).join("") || '<p class="empty">No runs yet.</p>'}</div>
           </section>
         </div>
         <footer> NEXUS AI <span>EARLY ACCESS FOUNDATION · LOCAL DATA ONLY</span></footer>
