@@ -97,7 +97,7 @@ function render() {
               <label class="field"><span>Primary objective</span><textarea name="objective" maxlength="500" rows="3" placeholder="What should this agent help accomplish?">${escapeHtml(current.objective)}</textarea><small>Describe the outcome, not just the steps.</small></label>
               <label class="field"><span>Instructions</span><textarea name="instructions" maxlength="4000" rows="6" placeholder="Define the agent's role, boundaries, and expected output.">${escapeHtml(current.instructions)}</textarea></label>
               <div class="section-heading compact"><div><span class="eyebrow">02 / MODEL</span><h2>Execution provider</h2></div><span class="tag">Adapter interface reserved</span></div>
-              <div class="provider-card"><span class="provider-icon">AI</span><span><strong>Safe simulator</strong><small>No API key required · No network requests · No real model calls</small></span><span class="connected">ACTIVE</span></div>
+              <div class="provider-card"><span class="provider-icon">AI</span><span><strong>Safe simulator</strong><small>No API key required · No network requests · No real model calls</small></span><span class="connected">LOCAL</span></div>
               <div class="section-heading compact"><div><span class="eyebrow">03 / TOOLS</span><h2>Available capabilities</h2></div></div>
               <div class="tool-list">${toolRows}</div>
               <div class="section-heading compact"><div><span class="eyebrow">04 / GUARDRAILS</span><h2>Execution limits</h2></div></div>
