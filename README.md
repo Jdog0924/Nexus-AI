@@ -24,13 +24,24 @@ Nexus AI is an early-stage agent workspace. The first application slice now incl
 
 The simulator deliberately does **not** call an AI model, access the web, read local files, or execute tools. Tool selections are configuration metadata only.
 
+## Deploy to Vercel
+
+The repository includes a `vercel.json` configuration for its Vite production build:
+
+- Framework: Vite
+- Build command: `npm run build`
+- Output directory: `dist`
+- Install command: `npm install`
+
+Connect this GitHub repository to Vercel and use the `feat/nexus-agent-builder-foundation` branch for a preview deployment. Use `main` for production after the reviewed pull request is merged. No environment variables are required for the current local-only simulator. Do not add provider secrets until a real provider integration has been implemented.
+
 ## Roadmap
 
 - [x] Create the application shell and design system
 - [x] Define a versioned agent configuration shape
 - [x] Build an agent editor with local draft persistence
 - [x] Add a safe mock execution flow and visible run trace
-- [ ] Add schema validation and automated tests
+- [x] Add schema validation and automated tests
 - [ ] Add provider adapters with user-managed secrets
 - [ ] Implement approval-gated tool execution
 - [ ] Add backend persistence and run history
