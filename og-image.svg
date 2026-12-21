@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#f4f6f4"/>
+<path d="M0 500h1200" stroke="#dbe4dd" stroke-width="2"/>
+<g transform="translate(830 160)" fill="none" stroke="#285b43" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+<rect x="0" y="0" width="230" height="230" rx="28" stroke="#cbd9cf" stroke-width="3"/>
+<path d="M58 174V56h22l70 82V56h22v118h-22L80 92v82Z" fill="#285b43" stroke="none"/>
+<circle cx="190" cy="174" r="8" fill="#c08a42" stroke="none"/>
+</g>
+<text x="90" y="190" fill="#55705d" font-family="system-ui,sans-serif" font-size="24" font-weight="700" letter-spacing="7">NEXUS AI · AGENT WORKSPACE</text>
+<text x="82" y="310" fill="#26342b" font-family="system-ui,sans-serif" font-size="88" font-weight="700" letter-spacing="-3">Build with boundaries.</text>
+<text x="92" y="380" fill="#617268" font-family="system-ui,sans-serif" font-size="30">Configure agents. Test locally. Review every step.</text>
+<text x="92" y="535" fill="#7b8980" font-family="system-ui,sans-serif" font-size="20">EARLY DEVELOPMENT · LOCAL SIMULATION ONLY</text>
+</svg>
