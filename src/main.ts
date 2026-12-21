@@ -110,7 +110,7 @@ function render() {
             <div class="history-card"><div class="section-heading"><h2>Recent runs</h2><span class="tag">${runs.length}</span></div>${runs.slice(0,4).map((run) => `<button class="history-row" data-action="show-run" data-id="${escapeHtml(run.id)}"><span class="history-icon">R</span><span><strong>${escapeHtml(run.agentName)}</strong><small>${escapeHtml(run.task)}</small></span><em>MOCK</em></button>`).join("") || '<p class="empty">No runs yet.</p>'}</div>
           </section>
         </div>
-        <footer> NEXUS AI <span>EARLY ACCESS FOUNDATION · LOCAL DATA ONLY</span></footer>
+        <footer><span class="footer-brand">NEXUS AI · EARLY ACCESS FOUNDATION</span><nav class="legal-links" aria-label="Legal"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/cookie-policy.html">Storage</a></nav><span class="footer-status">LOCAL DATA ONLY</span></footer>
       </main>
     </div>`;
 }
