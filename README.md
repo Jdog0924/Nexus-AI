@@ -22,7 +22,9 @@ Nexus AI is an early-stage agent workspace. The first application slice now incl
 - Run a local mock simulation and inspect its trace and output.
 - Review recent simulated runs stored in browser local storage.
 
-The simulator deliberately does **not** call an AI model, access the web, read local files, or execute tools. Tool selections are configuration metadata only.
+The simulator deliberately does **not** call an AI model, access the web, read local files, or execute tools. Tool selections are configuration metadata only. Agent drafts and simulated run history stay in this browser's local storage.
+
+Privacy, terms, and storage notices are linked from the workspace footer. They describe the current prototype only and are not legal review.
 
 ## Deploy to Vercel
 
