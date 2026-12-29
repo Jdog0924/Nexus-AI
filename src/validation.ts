@@ -32,7 +32,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function safeText(value: unknown, maxLength: number, fallback = ""): string {
   if (typeof value !== "string") return fallback;
-  return value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, maxLength);
+  return value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, "").trim().slice(0, maxLength);
 }
 
 function safeDate(value: unknown): string {

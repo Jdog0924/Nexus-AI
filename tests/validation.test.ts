@@ -34,6 +34,20 @@ test("rejects invalid agent schemas and clamps unsafe step values", () => {
   assert.equal(agent.requireApproval, true);
 });
 
+test("removes invisible direction and zero-width controls from imported text", () => {
+  const agent = normalizeAgent({ schemaVersion: 1, id: "agent-safe", name: "Re\u202Esearch\u200B helper", objective: "Compare public sources" });
+  assert.ok(agent);
+  assert.equal(agent.name, "Research helper");
+});
+
+test("keeps imported agents on the mock provider and deduplicates tool permissions", () => {
+  const agent = normalizeAgent({ schemaVersion: 1, id: "agent-import", name: "Imported", provider: "openai", model: "gpt-4.1", tools: ["calculator", "calculator", "host_shell", "web_research"] });
+  assert.ok(agent);
+  assert.equal(agent.provider, "mock");
+  assert.equal(agent.model, "safe-simulator");
+  assert.deepEqual(agent.tools, ["calculator", "web_research"]);
+});
+
 test("generates IDs with a UUID shape", () => {
   assert.match(makeId(), /^[a-f0-9-]{36}$/);
 });
