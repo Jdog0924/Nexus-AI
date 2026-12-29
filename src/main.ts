@@ -53,6 +53,30 @@ function persist(): boolean {
     return false;
   }
 }
+async function importAgentFile(file: File | undefined): Promise<void> {
+  if (!file) return;
+  if (file.size > 64_000) {
+    notice = "That file is too large. Agent JSON imports are limited to 64 KB.";
+    render();
+    return;
+  }
+  try {
+    const parsed: unknown = JSON.parse(await file.text());
+    const imported = normalizeAgent(parsed);
+    if (!imported) {
+      notice = "This file is not a supported Nexus agent definition (schema version 1).";
+      render();
+      return;
+    }
+    current = imported;
+    activeId = "";
+    latestRun = null;
+    notice = "Agent JSON imported as an unsaved draft. Review its instructions and tool permissions, then save it when ready.";
+  } catch {
+    notice = "The selected file is not valid JSON. Your current agent draft was not changed.";
+  }
+  render();
+}
 function readForm(): AgentDefinition {
   const form = root!.querySelector<HTMLFormElement>("#agent-form")!;
   const data = new FormData(form);
@@ -86,7 +110,7 @@ function render() {
         <div class="sidebar-bottom"><span class="status-dot"></span> Local workspace <small>v0.1 · Preview</small></div>
       </aside>
       <main class="main">
-        <header class="topbar"><div><span class="eyebrow">BUILD / CONFIGURE / TEST</span><h1>Agent builder</h1></div><div class="top-actions"><span class="mode-pill">◉ SIMULATION MODE</span><button class="button secondary" data-action="export">Export JSON</button><button class="button primary" data-action="save">Save agent</button></div></header>
+        <header class="topbar"><div><span class="eyebrow">BUILD / CONFIGURE / TEST</span><h1>Agent builder</h1></div><div class="top-actions"><span class="mode-pill">◉ SIMULATION MODE</span><button class="button secondary" data-action="import">Import JSON</button><input id="agent-import" type="file" accept=".json,application/json" hidden><button class="button secondary" data-action="export">Export JSON</button><button class="button primary" data-action="save">Save agent</button></div></header>
         <div class="notice" role="status" aria-live="polite"><span class="notice-label">NOTE</span><span>${escapeHtml(notice)}</span></div>
         <div class="workspace-grid">
           <section class="editor-card">
@@ -147,6 +171,7 @@ root.addEventListener("click", (event) => {
     runs = [latestRun, ...runs].slice(0, 30);
     if (persist()) notice = "Simulation finished locally. No AI provider or external tool was called."; render();
   }
+  if (action === "import") { root!.querySelector<HTMLInputElement>("#agent-import")?.click(); }
   if (action === "export") {
     current = readForm();
     const blob = new Blob([JSON.stringify(current, null, 2)], { type: "application/json" });
@@ -154,5 +179,12 @@ root.addEventListener("click", (event) => {
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = `nexus-agent-${current.id}.json`; document.body.append(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   if (action === "show-run") { latestRun = runs.find((run) => run.id === button.dataset.id) ?? latestRun; render(); }
+});
+root.addEventListener("change", (event) => {
+  const input = event.target as HTMLInputElement;
+  if (input.id !== "agent-import") return;
+  const file = input.files?.[0];
+  void importAgentFile(file);
+  input.value = "";
 });
 render();
