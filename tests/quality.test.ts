@@ -4,6 +4,14 @@ import { readFile } from "node:fs/promises";
 
 const read = (path: string) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
+test("agent import uses a bounded JSON file picker and keeps imported drafts unsaved", async () => {
+  const source = await read("src/main.ts");
+  assert.match(source, /accept="\.json,application\/json"/);
+  assert.match(source, /file\.size > 64_000/);
+  assert.match(source, /Agent JSON imported as an unsaved draft/);
+  assert.match(source, /input\.value = ""/);
+});
+
 test("workspace footer links to all prototype notices", async () => {
   const source = await read("src/main.ts");
   for (const path of ["/privacy.html", "/terms.html", "/cookie-policy.html"]) {
