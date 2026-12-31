@@ -95,7 +95,7 @@ function readForm(): AgentDefinition {
   };
 }
 function render() {
-  const selected = agents.map((agent) => `<button class="agent-row ${agent.id === activeId ? "selected" : ""}" data-action="select" data-id="${escapeHtml(agent.id)}"><span class="agent-avatar">${escapeHtml(agent.name.slice(0, 1).toUpperCase() || "A")}</span><span><strong>${escapeHtml(agent.name)}</strong><small>${escapeHtml(agent.objective || "No objective yet")}</small></span></button>`).join("");
+  const selected = agents.map((agent) => `<button class="agent-row ${agent.id === activeId ? "selected" : ""}" aria-pressed="${agent.id === activeId}" data-action="select" data-id="${escapeHtml(agent.id)}"><span class="agent-avatar">${escapeHtml(agent.name.slice(0, 1).toUpperCase() || "A")}</span><span><strong>${escapeHtml(agent.name)}</strong><small>${escapeHtml(agent.objective || "No objective yet")}</small></span></button>`).join("");
   const toolRows = TOOLS.map((tool) => `<label class="tool-option"><input type="checkbox" name="tools" value="${tool.id}" ${current.tools.includes(tool.id) ? "checked" : ""}><span><strong>${tool.name}</strong><small>${tool.description}</small></span><em>${tool.risk}</em></label>`).join("");
   const trace = latestRun ? latestRun.steps.map((step, index) => `<li><span class="step-number">${index + 1}</span><span>${escapeHtml(step)}</span><b>Complete</b></li>`).join("") : '<p class="empty">Run a task to see its trace here.</p>';
   root!.innerHTML = `
