@@ -30,9 +30,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function safeText(value: unknown, maxLength: number, fallback = ""): string {
+function safeText(value: unknown, maxLength: number, fallback = "", multiline = false): string {
   if (typeof value !== "string") return fallback;
-  return value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, "").trim().slice(0, maxLength);
+  const text = multiline ? value.replace(/\r\n?/g, "\n") : value;
+  const controls = multiline ? /[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g
+    : /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+  return text.replace(controls, "").trim().slice(0, maxLength);
 }
 
 function safeDate(value: unknown): string {
@@ -71,8 +74,8 @@ export function normalizeAgent(value: unknown): AgentDefinition | null {
     schemaVersion: 1,
     id,
     name: safeText(value.name, 64, "Untitled agent") || "Untitled agent",
-    objective: safeText(value.objective, 500),
-    instructions: safeText(value.instructions, 4000),
+    objective: safeText(value.objective, 500, "", true),
+    instructions: safeText(value.instructions, 4000, "", true),
     provider: "mock",
     model: "safe-simulator",
     tools,
@@ -80,6 +83,13 @@ export function normalizeAgent(value: unknown): AgentDefinition | null {
     maxSteps,
     updatedAt: safeDate(value.updatedAt),
   };
+}
+
+// Import intentionally creates a new draft rather than updating the stored identity.
+export function importAgentDraft(value: unknown): AgentDefinition | null {
+  const agent = normalizeAgent(value);
+  if (!agent) return null;
+  return { ...agent, id: makeId(), updatedAt: new Date().toISOString() };
 }
 
 export function normalizeRun(value: unknown): RunRecord | null {

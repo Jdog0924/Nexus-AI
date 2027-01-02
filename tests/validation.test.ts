@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { makeId, normalizeAgent, normalizeRun } from "../src/validation.ts";
+import { importAgentDraft, makeId, normalizeAgent, normalizeRun } from "../src/validation.ts";
 
 test("normalizes agent data from browser storage", () => {
   const agent = normalizeAgent({
@@ -81,4 +81,27 @@ test("rejects malformed run records", () => {
     status: "simulated",
     steps: [],
   }), null);
+});
+
+
+test("importing the same exported agent creates independent drafts", () => {
+  const saved = normalizeAgent({ schemaVersion: 1, id: "saved-agent", name: "Original", objective: "Research" });
+  assert.ok(saved);
+  const first = importAgentDraft(saved);
+  const second = importAgentDraft(saved);
+  assert.ok(first && second);
+  assert.notEqual(first.id, saved.id);
+  assert.notEqual(second.id, saved.id);
+  assert.notEqual(first.id, second.id);
+  assert.equal(first.objective, saved.objective);
+  assert.equal(first.provider, "mock");
+  assert.equal(importAgentDraft({ schemaVersion: 2 }), null);
+});
+
+test("preserves meaningful multiline instructions while removing unsafe invisible controls", () => {
+  const agent = normalizeAgent({schemaVersion: 1, id: "saved-agent", name: "A\nB", objective: "First\r\nSecond", instructions: "Step 1\r\nStep 2\tOK\u202e"});
+  assert.ok(agent);
+  assert.equal(agent.name, "AB");
+  assert.equal(agent.objective, "First\nSecond");
+  assert.equal(agent.instructions, "Step 1\nStep 2\tOK");
 });

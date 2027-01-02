@@ -8,7 +8,9 @@ test("agent import uses a bounded JSON file picker and keeps imported drafts uns
   const source = await read("src/main.ts");
   assert.match(source, /accept="\.json,application\/json"/);
   assert.match(source, /file\.size > 64_000/);
-  assert.match(source, /Agent JSON imported as an unsaved draft/);
+  assert.match(source, /Agent JSON imported as a new, unsaved copy/);
+  assert.match(source, /const imported = importAgentDraft\(parsed\);/);
+  assert.match(source, /current = imported;\s*activeId = "";\s*latestRun = null;/);
   assert.match(source, /input\.value = ""/);
 });
 

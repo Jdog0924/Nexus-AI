@@ -1,5 +1,5 @@
 import "./styles.css";
-import { makeId, normalizeAgent, normalizeRun, type AgentDefinition, type RunRecord, type ToolId } from "./validation";
+import { importAgentDraft, makeId, normalizeAgent, normalizeRun, type AgentDefinition, type RunRecord, type ToolId } from "./validation";
 type ToolDefinition = { id: ToolId; name: string; description: string; risk: "read-only" | "local-only" };
 
 const TOOLS: ToolDefinition[] = [
@@ -62,7 +62,7 @@ async function importAgentFile(file: File | undefined): Promise<void> {
   }
   try {
     const parsed: unknown = JSON.parse(await file.text());
-    const imported = normalizeAgent(parsed);
+    const imported = importAgentDraft(parsed);
     if (!imported) {
       notice = "This file is not a supported Nexus agent definition (schema version 1).";
       render();
@@ -71,7 +71,7 @@ async function importAgentFile(file: File | undefined): Promise<void> {
     current = imported;
     activeId = "";
     latestRun = null;
-    notice = "Agent JSON imported as an unsaved draft. Review its instructions and tool permissions, then save it when ready.";
+    notice = "Agent JSON imported as a new, unsaved copy. Review its instructions and tool permissions, then save it when ready.";
   } catch {
     notice = "The selected file is not valid JSON. Your current agent draft was not changed.";
   }
